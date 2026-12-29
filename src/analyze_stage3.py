@@ -14,6 +14,15 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
+
+def display_path(path):
+    """Keep local directories out of shared metrics and status files."""
+    path = Path(path).resolve()
+    try:
+        return path.relative_to(ROOT.parent).as_posix()
+    except ValueError:
+        return "external/" + path.name
+
 DATASET = ROOT.parent / "data" / "Industrial_Sketch_Dataset"
 TOLERANCES = (0, 2, 4, 6)
 CAT_EN = {"简单结构": "Simple", "中等结构": "Medium", "复杂结构": "Complex"}
@@ -116,7 +125,7 @@ def main():
                 scores, generated_edge_ratio = edge_scores(np.array(img), control_u8)
                 item = {
                     "id": sid, "category": row["零件类别"], "name_cn": row["零件名称"],
-                    "model": model, "output": str(path),
+                    "model": model, "output": display_path(path),
                     "gen_sec": status[model].get(sid, {}).get("gen_sec"),
                     "generated_edge_ratio": generated_edge_ratio,
                     "control_edge_ratio": round(float((control_u8 > 0).mean()), 6),
@@ -126,7 +135,7 @@ def main():
                 sample["metrics"][model] = item
                 records.append(item)
             else:
-                print(f"[missing] {path}")
+                print(f"[missing] {display_path(path)}")
         samples.append(sample)
 
     # metrics csv (utf-8-sig for Excel)
@@ -157,7 +166,7 @@ def main():
             writer.writerow(rowd)
 
     summary = {
-        "generated_dir": str(gen_root),
+        "generated_dir": display_path(gen_root),
         "size": size,
         "tolerances_px": list(TOLERANCES),
         "n_samples": len(samples),
@@ -209,8 +218,8 @@ def main():
 
     print(json.dumps(summary["overall"], ensure_ascii=False, indent=2))
     print("delta_B_minus_A:", json.dumps(summary["delta_B_minus_A"], ensure_ascii=False))
-    print("csv:", csv_path)
-    print("summary:", cmp_root / "metrics_summary.json")
+    print("csv:", display_path(csv_path))
+    print("summary:", display_path(cmp_root / "metrics_summary.json"))
 
     if args.skip_figures:
         return

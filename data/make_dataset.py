@@ -559,7 +559,7 @@ def sha256(path):
 
 
 def build_preview(base_dir, flat=False):
-    font = FontProperties(fname=r"C:\Windows\Fonts\msyh.ttc")
+    font = FontProperties(fname=os.path.join(os.environ["WINDIR"], "Fonts", "msyh.ttc"))
     rows = ["简单结构", "中等结构", "复杂结构"]
     fig, axes = plt.subplots(3, 4, figsize=(16, 12), dpi=130)
     for r, cat in enumerate(rows):

@@ -22,6 +22,15 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
+
+def display_path(path):
+    """Keep local directories out of shared metrics and status files."""
+    path = Path(path).resolve()
+    try:
+        return path.relative_to(ROOT.parent).as_posix()
+    except ValueError:
+        return "external/" + path.name
+
 DATASET = ROOT.parent / "data" / "Industrial_Sketch_Dataset"
 SD_DIR = os.getenv("SD_DIR", str(ROOT.parent / "models/stable-diffusion-v1-5"))
 CN_DIR = os.getenv("CN_DIR", str(ROOT.parent / "models/controlnet-canny"))
@@ -237,12 +246,12 @@ def load_pipe(model: str, args):
 
     t0 = time.time()
     if model == "A":
-        log(f"loading Stable Diffusion 1.5 from {SD_DIR}")
+        log(f"loading Stable Diffusion 1.5 from SD_DIR")
         pipe = StableDiffusionPipeline.from_pretrained(
             SD_DIR, dtype=torch.float32, safety_checker=None, use_safetensors=True
         )
     else:
-        log(f"loading ControlNet-Canny from {CN_DIR}")
+        log(f"loading ControlNet-Canny from CN_DIR")
         controlnet = ControlNetModel.from_pretrained(CN_DIR, dtype=torch.float32)
         log("loading SD1.5 + ControlNet pipeline")
         pipe = StableDiffusionControlNetPipeline.from_pretrained(
@@ -281,9 +290,9 @@ def run_model(model: str, args):
         "controlnet_conditioning_scale": args.control_scale if model == "B" else None,
         "attention_slicing": args.attention_slicing,
         "vae_slicing": args.vae_slicing,
-        "sd_dir": SD_DIR,
-        "controlnet_dir": CN_DIR if model == "B" else None,
-        "dataset": str(DATASET),
+        "sd_dir": "SD_DIR" if os.getenv("SD_DIR") else display_path(SD_DIR),
+        "controlnet_dir": ("CN_DIR" if os.getenv("CN_DIR") else display_path(CN_DIR)) if model == "B" else None,
+        "dataset": display_path(DATASET),
         "ids": [r["编号"] for r in rows],
     }
 
@@ -320,8 +329,8 @@ def run_model(model: str, args):
             json.dump(status, f, ensure_ascii=False, indent=2, default=str)
         os.replace(tmp, status_path)
 
-    log(f"MODEL {model} START dataset={DATASET}")
-    log(f"OUTPUT {model_dir}")
+    log(f"MODEL {model} START dataset={display_path(DATASET)}")
+    log(f"OUTPUT {display_path(model_dir)}")
     log("CONFIG " + json.dumps(config, ensure_ascii=False))
     baseline = sample_memory()
     log("BASELINE MEMORY " + json.dumps(baseline))
@@ -349,10 +358,10 @@ def run_model(model: str, args):
                         "stem": stem, "prompt": prompt, "negative_prompt": negative,
                         "seed": seed, "size": args.size, "steps": args.steps,
                         "guidance": args.guidance, "ok": True, "resumed": True,
-                        "gen_sec": None, "output": str(out_path),
+                        "gen_sec": None, "output": display_path(out_path),
                     }
                 else:
-                    item["output"] = str(out_path)
+                    item["output"] = display_path(out_path)
                     item["resumed"] = True
                 status["items"].append(item)
                 save_status()
@@ -397,9 +406,9 @@ def run_model(model: str, args):
                 "seed": seed, "size": args.size, "steps": args.steps,
                 "guidance": args.guidance,
                 "controlnet_conditioning_scale": args.control_scale if model == "B" else None,
-                "output": str(out_path),
-                "original": str(DATASET / row["Original路径"]),
-                "canny": str(DATASET / row["Canny路径"]) if model == "B" else None,
+                "output": display_path(out_path),
+                "original": display_path(DATASET / row["Original路径"]),
+                "canny": display_path(DATASET / row["Canny路径"]) if model == "B" else None,
                 "gen_sec": round(gen_sec, 1),
                 "mean_pixel": round(float(arr.mean()), 1),
                 "std_pixel": round(float(arr.std()), 1),
@@ -476,7 +485,7 @@ def main():
         LOG_FH.write("\n" + "=" * 80 + "\n")
     else:
         LOG_FH = open(out_root / log_name, "w", encoding="utf-8")
-    log(f"ARGS {vars(args)}")
+    log(f"Model {args.model}")
     monitor = threading.Thread(target=monitor_loop, name="mem-monitor", daemon=True)
     monitor.start()
     exit_code = 0

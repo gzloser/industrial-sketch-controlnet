@@ -18,14 +18,15 @@ IoU@4 对生成边缘与参考边缘分别用 9×9 方形核膨胀，再算交�
 使用 Python 3.12，在项目根目录执行。分析不需要模型权重。
 
     python -m pip install -r requirements.txt
-    python src/analyze_stage3.py --skip-figures
+    python -B verify.py
 
-结果写入 src/Comparison/512_s12。未附机器日志，复算表中的运行耗时可为空。
+脚本逐行对照 results/metrics.csv 的 24 组记录，检查编号、模型及边缘指标。结果写入 src/Comparison/512_s12。未附机器日志，复算表中的运行耗时可为空。
 
 ## 可选的本地生成
 
-Windows CPU 环境另需 torch、diffusers、transformers、accelerate、safetensors。使用自备的合法 Diffusers 格式权重，将环境变量 SD_DIR 和 CN_DIR 设置为基础模型及控制模型目录。分辨率 512，步数 12，引导系数 7.5，Canny 阈值 50 和 150。输出使用新目录，避免覆盖存档。
+Windows CPU 环境另需 torch、diffusers、transformers、accelerate、safetensors。使用自备的合法 Diffusers 格式权重，默认从项目根目录的 models/stable-diffusion-v1-5 和 models/controlnet-canny 加载完整模型。也可用环境变量 SD_DIR 和 CN_DIR 分别指定目录。分辨率 512，步数 12，引导系数 7.5，Canny 阈值 50 和 150。输出使用新目录，避免覆盖存档。
 
+    python -m pip install -r requirements-inference.txt
     python src/run_stage3.py --model A --seed 42 --output-dir Generated/repeat
     python src/run_stage3.py --model B --seed 42 --control-scale 1.0 --output-dir Generated/repeat
     python src/analyze_stage3.py --generated-dir Generated/repeat --skip-figures

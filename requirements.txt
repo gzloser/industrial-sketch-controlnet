@@ -1,4 +1,4 @@
-numpy
-pillow
-opencv-python
-matplotlib
+numpy==2.5.5
+Pillow==13.0.0
+opencv-python==5.1.0.95
+matplotlib==3.11.2
